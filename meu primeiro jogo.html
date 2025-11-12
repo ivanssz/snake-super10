@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🐍 Snake Estiloso</title>
+  <style>
+    body {
+      background: radial-gradient(circle at center, #1a1a1a, #000);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      margin: 0;
+      font-family: 'Segoe UI', sans-serif;
+    }
+
+    canvas {
+      border: 4px solid #00ff99;
+      box-shadow: 0 0 25px #00ff99;
+      border-radius: 10px;
+      background: #111;
+    }
+
+    h1 {
+      text-shadow: 0 0 15px #00ff99;
+      margin-bottom: 10px;
+    }
+
+    #controls {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-top: 10px;
+    }
+
+    .control-row {
+      display: flex;
+      justify-content: center;
+      margin: 5px 0;
+    }
+
+    button {
+      background: linear-gradient(45deg, #00ff99, #0099ff);
+      border: none;
+      color: #000;
+      font-weight: bold;
+      font-size: 18px;
+      border-radius: 10px;
+      width: 60px;
+      height: 60px;
+      margin: 5px;
+      cursor: pointer;
+      box-shadow: 0 0 10px #00ff99;
+      transition: transform 0.1s;
+    }
+
+    button:active {
+      transform: scale(0.9);
+    }
+
+    #speedControl, #levelInfo, #gameButtons {
+      margin-top: 10px;
+    }
+
+    #speedLabel {
+      margin-left: 10px;
+    }
+
+    #gameButtons button {
+      width: 120px;
+      height: 40px;
+      font-size: 16px;
+      border-radius: 8px;
+    }
+  </style>
+</head>
+<body>
+  <h1>🐍 Snake Estiloso</h1>
+  <canvas id="gameCanvas" width="500" height="500"></canvas>
+
+  <div id="speedControl">
+    <label for="speed">Velocidade:</label>
+    <input type="range" id="speed" min="50" max="300" value="150">
+    <span id="speedLabel">150</span> ms
+  </div>
+
+  <div id="levelInfo">🏆 Fase: <span id="level">1</span> / 10</div>
+
+  <div id="gameButtons">
+    <button id="startBtn">▶️ Iniciar</button>
+    <button id="pauseBtn">⏸️ Pausar</button>
+  </div>
+
+  <div id="controls">
+    <div class="control-row">
+      <button id="upBtn">⬆️</button>
+    </div>
+    <div class="control-row">
+      <button id="leftBtn">⬅️</button>
+      <button id="downBtn">⬇️</button>
+      <button id="rightBtn">➡️</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const speedInput = document.getElementById("speed");
+    const speedLabel = document.getElementById("speedLabel");
+    const startBtn = document.getElementById("startBtn");
+    const pauseBtn = document.getElementById("pauseBtn");
+    const levelDisplay = document.getElementById("level");
+
+    const upBtn = document.getElementById("upBtn");
+    const downBtn = document.getElementById("downBtn");
+    const leftBtn = document.getElementById("leftBtn");
+    const rightBtn = document.getElementById("rightBtn");
+
+    let box = 25;
+    let snake = [{ x: 10 * box, y: 10 * box }];
+    let direction = "RIGHT";
+    let food = randomFood();
+    let gameSpeed = parseInt(speedInput.value);
+    let game = null;
+    let paused = true;
+    let level = 1;
+    let scoreToNext = 5;
+    let score = 0;
+
+    document.addEventListener("keydown", directionEvent);
+    speedInput.addEventListener("input", updateSpeed);
+    startBtn.addEventListener("click", startGame);
+    pauseBtn.addEventListener("click", pauseGame);
+
+    upBtn.onclick = () => changeDirection("UP");
+    downBtn.onclick = () => changeDirection("DOWN");
+    leftBtn.onclick = () => changeDirection("LEFT");
+    rightBtn.onclick = () => changeDirection("RIGHT");
+
+    function updateSpeed() {
+      gameSpeed = parseInt(speedInput.value);
+      speedLabel.textContent = gameSpeed;
+      if (!paused) {
+        clearInterval(game);
+        game = setInterval(draw, gameSpeed);
+      }
+    }
+
+    function randomFood() {
+      return {
+        x: Math.floor(Math.random() * 19 + 1) * box,
+        y: Math.floor(Math.random() * 19 + 1) * box
+      };
+    }
+
+    function directionEvent(event) {
+      if (event.keyCode === 37 && direction !== "RIGHT") direction = "LEFT";
+      if (event.keyCode === 38 && direction !== "DOWN") direction = "UP";
+      if (event.keyCode === 39 && direction !== "LEFT") direction = "RIGHT";
+      if (event.keyCode === 40 && direction !== "UP") direction = "DOWN";
+    }
+
+    function changeDirection(dir) {
+      if (dir === "LEFT" && direction !== "RIGHT") direction = "LEFT";
+      if (dir === "UP" && direction !== "DOWN") direction = "UP";
+      if (dir === "RIGHT" && direction !== "LEFT") direction = "RIGHT";
+      if (dir === "DOWN" && direction !== "UP") direction = "DOWN";
+    }
+
+    function collision(head, array) {
+      return array.some(seg => head.x === seg.x && head.y === seg.y);
+    }
+
+    function startGame() {
+      if (paused) {
+        paused = false;
+        game = setInterval(draw, gameSpeed);
+      }
+    }
+
+    function pauseGame() {
+      paused = true;
+      clearInterval(game);
+    }
+
+    function nextLevel() {
+      if (level < 10) {
+        level++;
+        levelDisplay.textContent = level;
+        gameSpeed = Math.max(50, gameSpeed - 15);
+        speedInput.value = gameSpeed;
+        updateSpeed();
+        alert(`🎉 Fase ${level}! Velocidade aumentada!`);
+      } else {
+        alert("🏁 Parabéns! Você completou todas as fases!");
+        location.reload();
+      }
+    }
+
+    function draw() {
+      ctx.fillStyle = "#111";
+      ctx.fillRect(0, 0, 500, 500);
+
+      // Desenha a cobrinha
+      for (let i = 0; i < snake.length; i++) {
+        const gradient = ctx.createLinearGradient(0, 0, 500, 500);
+        gradient.addColorStop(0, "#00ff99");
+        gradient.addColorStop(1, "#0099ff");
+        ctx.fillStyle = i === 0 ? "#ffffff" : gradient;
+        ctx.fillRect(snake[i].x, snake[i].y, box, box);
+        ctx.strokeStyle = "#000";
+        ctx.strokeRect(snake[i].x, snake[i].y, box, box);
+      }
+
+      // Desenha a comida
+      ctx.fillStyle = "#ff0055";
+      ctx.fillRect(food.x, food.y, box, box);
+
+      let snakeX = snake[0].x;
+      let snakeY = snake[0].y;
+
+      if (direction === "LEFT") snakeX -= box;
+      if (direction === "UP") snakeY -= box;
+      if (direction === "RIGHT") snakeX += box;
+      if (direction === "DOWN") snakeY += box;
+
+      if (snakeX === food.x && snakeY === food.y) {
+        score++;
+        food = randomFood();
+        if (score % scoreToNext === 0) nextLevel();
+      } else {
+        snake.pop();
+      }
+
+      const newHead = { x: snakeX, y: snakeY };
+
+      if (
+        snakeX < 0 || snakeY < 0 ||
+        snakeX >= 500 || snakeY >= 500 ||
+        collision(newHead, snake)
+      ) {
+        clearInterval(game);
+        alert(`💀 Game Over! Você chegou até a fase ${level}.`);
+        location.reload();
+      }
+
+      snake.unshift(newHead);
+    }
+  </script>
+</body>
+</html>
